@@ -1,0 +1,1196 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AIR MUSIC</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Space+Mono:wght@400;700&display=swap');
+:root{--clr:#00ffcc;--bg:#04040a;--accent:#ff2d6b;}
+*{margin:0;padding:0;box-sizing:border-box;}
+body{background:var(--bg);color:#fff;font-family:'Space Mono',monospace;overflow:hidden;width:100vw;height:100vh;cursor:none;}
+
+#cursor{position:fixed;width:10px;height:10px;border:2px solid var(--clr);border-radius:50%;pointer-events:none;z-index:9999;transform:translate(-50%,-50%);mix-blend-mode:difference;}
+#cursor-trail{position:fixed;width:28px;height:28px;border:1px solid var(--clr);border-radius:50%;pointer-events:none;z-index:9998;transform:translate(-50%,-50%);opacity:.25;transition:left .1s,top .1s;}
+
+.page{position:absolute;inset:0;display:none;}
+.page.active{display:flex;}
+
+/* ══ LANDING ══ */
+#landing{flex-direction:column;align-items:center;justify-content:center;background:var(--bg);overflow:hidden;}
+#landing::before{content:'';position:absolute;inset:0;
+  background-image:linear-gradient(rgba(0,255,204,.04) 1px,transparent 1px),linear-gradient(90deg,rgba(0,255,204,.04) 1px,transparent 1px);
+  background-size:60px 60px;animation:gridMove 20s linear infinite;}
+@keyframes gridMove{0%{background-position:0 0;}100%{background-position:60px 60px;}}
+.logo{font-family:'Bebas Neue';font-size:clamp(4rem,14vw,9rem);letter-spacing:.08em;line-height:.9;text-align:center;position:relative;z-index:2;
+  background:linear-gradient(135deg,#00ffcc,#bf5af2,#ff2d6b);-webkit-background-clip:text;-webkit-text-fill-color:transparent;
+  filter:drop-shadow(0 0 40px #00ffcc66);animation:logoPulse 3s ease-in-out infinite;}
+@keyframes logoPulse{0%,100%{filter:drop-shadow(0 0 40px #00ffcc66);}50%{filter:drop-shadow(0 0 80px #00ffccaa);}}
+.tagline{font-size:.7rem;letter-spacing:.4em;color:#ffffff44;margin:16px 0 48px;position:relative;z-index:2;text-transform:uppercase;}
+.cards{display:flex;gap:24px;position:relative;z-index:2;}
+.card{width:220px;padding:32px 24px;border:1px solid #ffffff11;background:linear-gradient(135deg,#ffffff06,#ffffff02);cursor:pointer;transition:all .3s;position:relative;overflow:hidden;display:flex;flex-direction:column;align-items:center;gap:16px;}
+.card::before{content:'';position:absolute;inset:0;background:linear-gradient(135deg,var(--c1),var(--c2));opacity:0;transition:opacity .3s;}
+.card:hover::before{opacity:.08;}
+.card:hover{border-color:var(--c1);transform:translateY(-6px);box-shadow:0 20px 60px var(--c1)33,0 0 0 1px var(--c1)44;}
+.card-icon{font-size:3rem;position:relative;z-index:1;}
+.card-title{font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:.1em;position:relative;z-index:1;color:var(--c1);}
+.card-desc{font-size:.55rem;color:#ffffff55;letter-spacing:.15em;text-align:center;line-height:1.8;position:relative;z-index:1;}
+.card-btn{margin-top:8px;padding:8px 24px;border:1px solid var(--c1);color:var(--c1);font-family:'Space Mono';font-size:.6rem;letter-spacing:.2em;background:transparent;cursor:pointer;transition:all .3s;position:relative;z-index:1;}
+.card-btn:hover{background:var(--c1);color:#000;}
+#card-piano{--c1:#00ffcc;--c2:#00aaff;}
+#card-drum{--c1:#ff2d6b;--c2:#ff6b35;}
+#card-guitar{--c1:#d4b483;--c2:#e87e6a;}
+.particle{position:absolute;border-radius:50%;pointer-events:none;animation:floatUp linear infinite;opacity:0;}
+@keyframes floatUp{0%{transform:translateY(100vh) scale(0);opacity:0;}10%{opacity:.6;}90%{opacity:.2;}100%{transform:translateY(-100px) scale(1);opacity:0;}}
+
+/* ══ SHARED INSTRUMENT ══ */
+.inst-wrap{position:absolute;inset:0;display:flex;flex-direction:row;}
+
+/* Camera area — full screen, canvas on top */
+.cam-area{position:relative;flex:1;overflow:hidden;}
+.cam-area video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;transform:scaleX(-1);opacity:0;transition:opacity .8s;}
+.cam-area canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+
+/* Right panel (piano controls / drum list) */
+.right-panel{width:190px;flex-shrink:0;background:#08080f;border-left:1px solid #ffffff0d;display:flex;flex-direction:column;overflow:hidden;z-index:20;}
+.panel-head{padding:10px 14px;font-family:'Bebas Neue';font-size:1rem;letter-spacing:.2em;border-bottom:1px solid #ffffff0d;}
+.panel-scroll{flex:1;overflow-y:auto;padding:8px 0;}
+.panel-scroll::-webkit-scrollbar{width:3px;}
+.panel-scroll::-webkit-scrollbar-thumb{background:#ffffff1a;}
+
+/* Top bar */
+.topbar{position:absolute;top:0;left:0;right:0;display:flex;align-items:center;justify-content:space-between;padding:10px 16px;z-index:50;background:linear-gradient(to bottom,#000000cc,transparent);pointer-events:none;}
+.topbar-title{font-family:'Bebas Neue';font-size:1.4rem;letter-spacing:.2em;color:var(--clr);text-shadow:0 0 20px var(--clr);}
+.topbar-right{display:flex;align-items:center;gap:10px;pointer-events:all;}
+.back-btn{font-size:.5rem;letter-spacing:.2em;padding:5px 12px;border:1px solid #ffffff22;color:#ffffff88;background:transparent;cursor:pointer;transition:all .2s;}
+.back-btn:hover{border-color:#fff;color:#fff;}
+.color-btn{width:18px;height:18px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:all .2s;}
+.color-btn.active,.color-btn:hover{border-color:#fff;transform:scale(1.2);}
+
+/* Start overlay */
+.start-overlay{position:absolute;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px;background:radial-gradient(ellipse at center,#0a0a1a,#000);}
+.start-overlay h2{font-family:'Bebas Neue';font-size:2.8rem;letter-spacing:.2em;color:var(--clr);}
+.start-overlay p{font-size:.6rem;color:#555;letter-spacing:.18em;text-align:center;max-width:260px;line-height:2;}
+.start-btn-big{padding:12px 36px;border:2px solid var(--clr);color:var(--clr);font-family:'Bebas Neue';font-size:1.3rem;letter-spacing:.25em;background:transparent;cursor:pointer;box-shadow:0 0 30px var(--clr)33;transition:all .3s;}
+.start-btn-big:hover{background:var(--clr)22;box-shadow:0 0 60px var(--clr)66;}
+.err-msg{font-size:.58rem;color:#ff4444;letter-spacing:.12em;text-align:center;display:none;max-width:280px;line-height:1.9;white-space:pre-line;}
+
+/* Note burst */
+.burst-ring{position:absolute;border-radius:50%;border:2px solid;transform:translate(-50%,-50%);animation:ringExp .55s ease-out forwards;pointer-events:none;z-index:30;}
+@keyframes ringExp{0%{width:0;height:0;opacity:1;}100%{width:100px;height:100px;opacity:0;}}
+.splash-text{position:absolute;pointer-events:none;z-index:31;font-family:'Bebas Neue';font-size:1.8rem;letter-spacing:.08em;transform:translate(-50%,-50%);animation:splashUp .65s ease-out forwards;white-space:nowrap;}
+@keyframes splashUp{0%{transform:translate(-50%,-50%) scale(.4);opacity:1;}100%{transform:translate(-50%,-120%) scale(1.1);opacity:0;}}
+
+/* ══ PIANO PANEL CONTROLS ══ */
+.ctrl-section{padding:10px 14px;border-bottom:1px solid #ffffff08;}
+.ctrl-label{font-size:.48rem;letter-spacing:.18em;color:#ffffff44;margin-bottom:6px;text-transform:uppercase;}
+.ctrl-val{font-family:'Bebas Neue';font-size:1.1rem;color:var(--clr);letter-spacing:.1em;}
+.ctrl-row{display:flex;gap:6px;align-items:center;margin-top:4px;}
+.ctrl-btn{flex:1;padding:5px 0;border:1px solid #ffffff15;color:#ffffffcc;font-size:.5rem;letter-spacing:.1em;background:transparent;cursor:pointer;transition:all .2s;font-family:'Space Mono';}
+.ctrl-btn:hover{background:#ffffff12;border-color:#ffffff44;}
+.ctrl-btn.on{background:var(--clr)22;border-color:var(--clr);color:var(--clr);}
+.scale-select{width:100%;background:#0d0d18;border:1px solid #ffffff15;color:#ffffffcc;font-size:.5rem;font-family:'Space Mono';padding:5px 8px;outline:none;cursor:pointer;}
+.sound-grid{display:grid;grid-template-columns:1fr 1fr;gap:4px;}
+.sound-opt{padding:6px 4px;border:1px solid #ffffff15;color:#ffffff66;font-size:.48rem;letter-spacing:.08em;background:transparent;cursor:pointer;transition:all .2s;text-align:center;}
+.sound-opt:hover{background:#ffffff0a;}
+.sound-opt.active{background:var(--clr)22;border-color:var(--clr);color:var(--clr);}
+.vol-row{display:flex;align-items:center;gap:8px;}
+.vol-slider{flex:1;-webkit-appearance:none;appearance:none;height:3px;background:#ffffff18;outline:none;cursor:pointer;border-radius:2px;}
+.vol-slider::-webkit-slider-thumb{-webkit-appearance:none;width:12px;height:12px;border-radius:50%;background:var(--clr);box-shadow:0 0 6px var(--clr);}
+.clr-row{display:flex;gap:6px;flex-wrap:wrap;}
+
+/* Key indicators at bottom of cam */
+#piano-keys-strip{position:absolute;bottom:14px;left:50%;transform:translateX(-50%);display:flex;gap:6px;z-index:20;pointer-events:none;}
+.key-pill{width:38px;height:52px;border:1px solid #ffffff15;border-radius:4px;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;padding-bottom:5px;gap:3px;transition:all .12s;}
+.key-pill.lit{border-color:var(--pill-c);background:var(--pill-c)22;box-shadow:0 0 16px var(--pill-c)66;}
+.key-pill-dot{width:8px;height:8px;border-radius:50%;background:#ffffff22;transition:all .12s;}
+.key-pill.lit .key-pill-dot{background:var(--pill-c);box-shadow:0 0 8px var(--pill-c);}
+.key-pill-name{font-size:.42rem;color:#ffffff33;}
+.key-pill.lit .key-pill-name{color:var(--pill-c);}
+
+/* Gesture status bar */
+#piano-status{position:absolute;top:52px;left:50%;transform:translateX(-50%);z-index:25;
+  display:flex;gap:16px;pointer-events:none;}
+.gest-badge{font-size:.48rem;letter-spacing:.15em;padding:3px 10px;border:1px solid #ffffff12;color:#ffffff33;background:#00000044;backdrop-filter:blur(4px);transition:all .2s;}
+.gest-badge.on{border-color:var(--clr);color:var(--clr);text-shadow:0 0 8px var(--clr);}
+
+/* ══ DRUM PANEL ══ */
+.drum-kit-item{padding:9px 14px;cursor:pointer;transition:all .2s;border-left:2px solid transparent;}
+.drum-kit-item:hover{background:#ffffff07;border-left-color:#ff2d6b44;}
+.drum-kit-item.sel{background:#ff2d6b0d;border-left-color:#ff2d6b;}
+.dki-name{font-size:.55rem;letter-spacing:.12em;}
+.dki-btns{display:flex;gap:3px;flex-wrap:wrap;margin-top:4px;}
+.dki-btn{padding:2px 5px;border:1px solid #ffffff12;color:#ffffff55;font-size:.4rem;background:transparent;cursor:pointer;transition:all .15s;font-family:'Space Mono';}
+.dki-btn:hover{background:#ffffff12;color:#fff;}
+.drum-color-row{display:flex;gap:6px;padding:10px 14px;border-bottom:1px solid #ffffff08;}
+
+/* ══ GUITAR ══ */
+#guitar-page .cam-area canvas{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;}
+.chord-bubble{
+  position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);
+  text-align:center;pointer-events:none;z-index:15;
+}
+.chord-big{
+  font-family:'Bebas Neue';font-size:clamp(80px,18vw,160px);line-height:1;
+  color:#d4b483;opacity:.08;letter-spacing:-.02em;
+  transition:opacity .35s,transform .25s,color .3s;
+}
+.chord-big.gactive{opacity:.9;transform:scale(1.06);text-shadow:0 0 80px rgba(212,180,131,.5);}
+.chord-sub-lbl{font-size:.6rem;letter-spacing:.3em;color:#ffffff33;margin-top:6px;}
+.chord-flash-layer{
+  position:absolute;inset:0;opacity:0;pointer-events:none;z-index:4;
+  background:radial-gradient(ellipse at 40% 50%,rgba(212,180,131,.1),transparent 60%);
+  transition:opacity .08s;
+}
+.chord-flash-layer.gf{opacity:1;}
+/* guitar pip row */
+.gpip-row{
+  position:absolute;bottom:56px;left:0;right:0;
+  display:flex;justify-content:center;gap:10px;pointer-events:none;z-index:20;
+}
+.gpip{display:flex;flex-direction:column;align-items:center;gap:4px;}
+.gpip-lbl{font-size:7px;letter-spacing:.08em;text-transform:uppercase;color:#ffffff33;opacity:0;transition:opacity .2s;}
+.gpip-dot{width:9px;height:9px;border-radius:50%;border:1px solid #ffffff18;background:#ffffff05;transition:all .2s;}
+.gpip.gon .gpip-lbl{opacity:1;}
+.gpip.gon .gpip-dot{transform:scale(1.5);border-color:var(--gc);background:var(--gc);box-shadow:0 0 10px var(--gc);}
+/* zone hint */
+.gzone-hint{position:absolute;bottom:22px;font-size:.5rem;letter-spacing:.2em;text-transform:uppercase;color:#ffffff22;pointer-events:none;z-index:20;}
+/* guitar right panel */
+.gchord-map{padding:10px 14px;}
+.gchord-row{display:flex;align-items:center;gap:8px;padding:6px 0;border-bottom:1px solid #ffffff07;}
+.gchord-fingers{display:flex;gap:3px;}
+.gfinger-dot{width:8px;height:8px;border-radius:50%;border:1px solid #ffffff22;background:transparent;transition:all .2s;}
+.gfinger-dot.glit{border-color:var(--fc);background:var(--fc);box-shadow:0 0 6px var(--fc);}
+.gchord-name{font-family:'Bebas Neue';font-size:.9rem;letter-spacing:.1em;color:#d4b483;min-width:24px;}
+.gchord-desc{font-size:.44rem;color:#ffffff33;letter-spacing:.08em;}
+.gstr-indicator{
+  position:absolute;right:200px;top:50%;transform:translateY(-50%);
+  width:3px;height:60%;background:linear-gradient(to bottom,transparent,#00e5ff22,transparent);
+  pointer-events:none;z-index:10;border-radius:2px;
+}
+.gstrum-dot{
+  position:absolute;width:16px;height:16px;border-radius:50%;
+  background:#00e5ff;box-shadow:0 0 20px #00e5ff;pointer-events:none;z-index:25;
+  transform:translate(-50%,-50%);transition:top .04s;
+  display:none;
+}
+/* guitar string ripple canvas */
+</style>
+</head>
+<body>
+
+<div id="cursor"></div>
+<div id="cursor-trail"></div>
+
+<!-- ══════ LANDING ══════ -->
+<div class="page active" id="landing">
+  <div class="logo">AIR<br>MUSIC</div>
+  <div class="tagline">play the air · feel the sound</div>
+  <div class="cards">
+    <div class="card" id="card-piano" onclick="openPiano()">
+      <div class="card-icon">🎹</div>
+      <div class="card-title">Air Piano</div>
+      <div class="card-desc">8 fingers · 8 notes<br>pitch · tone · scale lock</div>
+      <button class="card-btn">ENTER</button>
+    </div>
+    <div class="card" id="card-drum" onclick="openDrum()">
+      <div class="card-icon">🥁</div>
+      <div class="card-title">Air Drums</div>
+      <div class="card-desc">index finger drumsticks<br>9 kits · adjustable zones</div>
+      <button class="card-btn">ENTER</button>
+    </div>
+    <div class="card" id="card-guitar" onclick="openGuitar()">
+      <div class="card-icon">🎸</div>
+      <div class="card-title">Air Guitar</div>
+      <div class="card-desc">left hand = chords<br>right index = strum</div>
+      <button class="card-btn">ENTER</button>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ PIANO PAGE ══════ -->
+<div class="page" id="piano-page">
+  <div class="inst-wrap">
+    <div class="cam-area" id="piano-cam">
+      <video id="piano-video" autoplay muted playsinline></video>
+      <canvas id="piano-canvas"></canvas>
+
+      <div class="topbar">
+        <div class="topbar-title" style="color:#00ffcc;text-shadow:0 0 20px #00ffcc;">✦ AIR PIANO</div>
+        <div class="topbar-right">
+          <button class="back-btn" onclick="goHome()">← HOME</button>
+        </div>
+      </div>
+
+      <!-- key pills bottom -->
+      <div id="piano-keys-strip"></div>
+
+      <div class="start-overlay" id="piano-overlay">
+        <h2>AIR PIANO</h2>
+        <p>Curl any finger down to play its note<br>8 fingers · 8 notes · no thumbs</p>
+        <button class="start-btn-big" onclick="startPiano()">▶ START</button>
+        <div class="err-msg" id="piano-err"></div>
+      </div>
+    </div>
+
+    <!-- Piano right panel — volume + color only -->
+    <div class="right-panel" id="piano-panel">
+      <div class="panel-head" style="color:#00ffcc">🎹 PIANO</div>
+      <div class="panel-scroll">
+
+        <div class="ctrl-section">
+          <div class="ctrl-label">Volume</div>
+          <div class="vol-row">
+            <span style="font-size:.5rem;color:#555">0</span>
+            <input type="range" class="vol-slider" id="piano-vol" min="0" max="100" value="70">
+            <span style="font-size:.5rem;color:#555">100</span>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-label">Hand Color</div>
+          <div class="clr-row" id="piano-clr-row">
+            <div class="color-btn active" style="background:#00ffcc" data-c="#00ffcc" onclick="setPianoColor(this)"></div>
+            <div class="color-btn" style="background:#ff2d6b" data-c="#ff2d6b" onclick="setPianoColor(this)"></div>
+            <div class="color-btn" style="background:#bf5af2" data-c="#bf5af2" onclick="setPianoColor(this)"></div>
+            <div class="color-btn" style="background:#ffd60a" data-c="#ffd60a" onclick="setPianoColor(this)"></div>
+            <div class="color-btn" style="background:#00aaff" data-c="#00aaff" onclick="setPianoColor(this)"></div>
+            <div class="color-btn" style="background:#ff9f1c" data-c="#ff9f1c" onclick="setPianoColor(this)"></div>
+          </div>
+        </div>
+
+        <div class="ctrl-section">
+          <div class="ctrl-label">Notes</div>
+          <div style="font-size:.5rem;color:#ffffff33;line-height:2.2;">
+            C4 · D4 · E4 · F4<br>G4 · A4 · B4 · C5
+          </div>
+          <div style="font-size:.44rem;color:#ffffff1a;margin-top:6px;line-height:1.8;">
+            Left hand:<br>pinky→index = C4–F4<br><br>Right hand:<br>index→pinky = G4–C5
+          </div>
+        </div>
+
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ══════ DRUM PAGE ══════ -->
+<div class="page" id="drum-page">
+  <div class="inst-wrap">
+
+    <div class="cam-area" id="drum-cam">
+      <video id="drum-video" autoplay muted playsinline></video>
+      <canvas id="drum-canvas"></canvas>
+
+      <div class="topbar">
+        <div class="topbar-title" style="color:#ff2d6b;text-shadow:0 0 20px #ff2d6b;">✦ AIR DRUMS</div>
+        <div class="topbar-right">
+          <button class="back-btn" onclick="goHome()">← HOME</button>
+        </div>
+      </div>
+
+      <div class="start-overlay" id="drum-overlay" style="--clr:#ff2d6b">
+        <h2 style="color:#ff2d6b;text-shadow:0 0 20px #ff2d6b;">AIR DRUMS</h2>
+        <p>Index fingers are your drumsticks<br>Tap into glowing zones to hit<br>Adjust zones in right panel</p>
+        <button class="start-btn-big" style="border-color:#ff2d6b;color:#ff2d6b;" onclick="startDrum()">▶ START</button>
+        <div class="err-msg" id="drum-err"></div>
+      </div>
+    </div>
+
+    <!-- Drum right panel -->
+    <div class="right-panel" id="drum-panel">
+      <div class="panel-head" style="color:#ff2d6b">🥁 KIT ZONES</div>
+      <div class="drum-color-row" id="drum-clr-row">
+        <div class="color-btn active" style="background:#ff2d6b" data-c="#ff2d6b" onclick="setDrumColor(this)"></div>
+        <div class="color-btn" style="background:#00ffcc" data-c="#00ffcc" onclick="setDrumColor(this)"></div>
+        <div class="color-btn" style="background:#ffd60a" data-c="#ffd60a" onclick="setDrumColor(this)"></div>
+        <div class="color-btn" style="background:#bf5af2" data-c="#bf5af2" onclick="setDrumColor(this)"></div>
+        <div class="color-btn" style="background:#00aaff" data-c="#00aaff" onclick="setDrumColor(this)"></div>
+      </div>
+      <div class="panel-scroll" id="drum-scroll"></div>
+    </div>
+
+  </div>
+</div>
+
+<!-- ══════ GUITAR PAGE ══════ -->
+<div class="page" id="guitar-page">
+  <div class="inst-wrap">
+    <div class="cam-area" id="guitar-cam">
+      <video id="guitar-video" autoplay muted playsinline></video>
+      <canvas id="guitar-bg-canvas"></canvas>
+      <canvas id="guitar-str-canvas"></canvas>
+      <canvas id="guitar-hand-canvas"></canvas>
+
+      <!-- chord flash overlay -->
+      <div class="chord-flash-layer" id="guitar-flash"></div>
+
+      <!-- big chord name -->
+      <div class="chord-bubble">
+        <div class="chord-big" id="gchord-name">—</div>
+        <div class="chord-sub-lbl" id="gchord-sub">✋ left hand fingers = chord</div>
+      </div>
+
+      <!-- strum cursor dot -->
+      <div class="gstrum-dot" id="gstrum-dot"></div>
+
+      <!-- pip row -->
+      <div class="gpip-row" id="gpip-row">
+        <div class="gpip" id="gpip-0" style="--gc:#ff6b8a"><div class="gpip-lbl">thumb</div><div class="gpip-dot"></div></div>
+        <div class="gpip" id="gpip-1" style="--gc:#ffb347"><div class="gpip-lbl">index</div><div class="gpip-dot"></div></div>
+        <div class="gpip" id="gpip-2" style="--gc:#7bc67e"><div class="gpip-lbl">middle</div><div class="gpip-dot"></div></div>
+        <div class="gpip" id="gpip-3" style="--gc:#6ec6e8"><div class="gpip-lbl">ring</div><div class="gpip-dot"></div></div>
+        <div class="gpip" id="gpip-4" style="--gc:#c67bc6"><div class="gpip-lbl">pinky</div><div class="gpip-dot"></div></div>
+      </div>
+
+      <!-- zone hints -->
+      <div class="gzone-hint" style="left:0;width:50%;text-align:center;">✋ left · chords</div>
+      <div class="gzone-hint" style="right:0;width:50%;text-align:center;">☝️ right index · strum</div>
+
+      <div class="topbar">
+        <div class="topbar-title" style="color:#d4b483;text-shadow:0 0 20px #d4b48388;">✦ AIR GUITAR</div>
+        <div class="topbar-right">
+          <button class="ctrl-btn" id="gsound-btn" onclick="toggleGuitarSound()" style="padding:5px 12px;letter-spacing:.1em;">ACOUSTIC</button>
+          <button class="back-btn" onclick="goHome()">← HOME</button>
+        </div>
+      </div>
+
+      <div class="start-overlay" id="guitar-overlay" style="--clr:#d4b483">
+        <h2 style="color:#d4b483;text-shadow:0 0 20px #d4b48366;">AIR GUITAR</h2>
+        <p>Left hand fingers = chord<br>1=C · 2=G · 3=D · 4=A · 5=E<br>Right index swipes = strum</p>
+        <button class="start-btn-big" style="border-color:#d4b483;color:#d4b483;box-shadow:0 0 30px #d4b48333;" onclick="startGuitar()">▶ START</button>
+        <div class="err-msg" id="guitar-err"></div>
+      </div>
+    </div>
+
+    <!-- Guitar right panel -->
+    <div class="right-panel" id="guitar-panel">
+      <div class="panel-head" style="color:#d4b483">🎸 CHORDS</div>
+      <div class="panel-scroll">
+        <div class="gchord-map" id="gchord-map"></div>
+        <div class="ctrl-section" style="margin-top:4px;">
+          <div class="ctrl-label">Volume</div>
+          <div class="vol-row">
+            <span style="font-size:.5rem;color:#555">0</span>
+            <input type="range" class="vol-slider" id="guitar-vol" min="0" max="100" value="75" style="--clr:#d4b483">
+            <span style="font-size:.5rem;color:#555">100</span>
+          </div>
+        </div>
+        <div class="ctrl-section">
+          <div class="ctrl-label">Strings</div>
+          <div id="gstring-bars" style="display:flex;flex-direction:column;gap:4px;margin-top:4px;"></div>
+        </div>
+        <div class="ctrl-section">
+          <div class="ctrl-label">Keyboard</div>
+          <div style="font-size:.44rem;color:#ffffff22;line-height:1.9;">
+            1–5 = chord<br>0 = no chord<br>↓ = strum down<br>↑ = strum up
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- MediaPipe -->
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js" crossorigin="anonymous"></script>
+<script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js" crossorigin="anonymous"></script>
+
+<script>
+'use strict';
+// ── Cursor ────────────────────────────────────────────────────────────────────
+const $=id=>document.getElementById(id);
+const cur=$('cursor'),curT=$('cursor-trail');
+let MX=0,MY=0;
+document.addEventListener('mousemove',e=>{MX=e.clientX;MY=e.clientY;cur.style.left=MX+'px';cur.style.top=MY+'px';curT.style.left=MX+'px';curT.style.top=MY+'px';});
+
+function showPage(id){document.querySelectorAll('.page').forEach(p=>{p.classList.remove('active');p.style.display='none';});const p=$(id);p.style.display='flex';requestAnimationFrame(()=>p.classList.add('active'));}
+
+// ── Landing particles ─────────────────────────────────────────────────────────
+(()=>{const land=$('landing'),colors=['#00ffcc','#ff2d6b','#bf5af2','#ffd60a','#00aaff'];
+  for(let i=0;i<28;i++){const p=document.createElement('div');p.className='particle';const s=Math.random()*4+2;p.style.cssText=`width:${s}px;height:${s}px;left:${Math.random()*100}%;background:${colors[i%5]};animation-duration:${6+Math.random()*10}s;animation-delay:${Math.random()*8}s;`;land.appendChild(p);}})();
+
+// ── Audio ─────────────────────────────────────────────────────────────────────
+let actx=null;
+function getCtx(){if(!actx)actx=new(window.AudioContext||window.webkitAudioContext)();if(actx.state==='suspended')actx.resume();return actx;}
+
+let pianoMaster=null,pianoRev=null,drumMaster=null,drumRev=null;
+
+function makeReverb(ctx,dur=1.5){const buf=ctx.createBuffer(2,ctx.sampleRate*dur,ctx.sampleRate);for(let c=0;c<2;c++){const d=buf.getChannelData(c);for(let i=0;i<d.length;i++)d[i]=(Math.random()*2-1)*Math.pow(1-i/d.length,3);}const r=ctx.createConvolver();r.buffer=buf;return r;}
+
+function initPianoAudio(){const ctx=getCtx();pianoMaster=ctx.createGain();pianoMaster.gain.value=0.7;pianoMaster.connect(ctx.destination);pianoRev=makeReverb(ctx,2);const rg=ctx.createGain();rg.gain.value=.22;pianoRev.connect(rg);rg.connect(pianoMaster);}
+function initDrumAudio(){const ctx=getCtx();drumMaster=ctx.createGain();drumMaster.gain.value=.85;drumMaster.connect(ctx.destination);drumRev=makeReverb(ctx,1);const rg=ctx.createGain();rg.gain.value=.15;drumRev.connect(rg);rg.connect(drumMaster);}
+
+// ── Piano ─────────────────────────────────────────────────────────────────────
+const BASE_NOTES=[
+  {name:'C4',freq:261.63,color:'#ff4d6d'},
+  {name:'D4',freq:293.66,color:'#ff6b35'},
+  {name:'E4',freq:329.63,color:'#ffd60a'},
+  {name:'F4',freq:349.23,color:'#a8ff3e'},
+  {name:'G4',freq:392.00,color:'#00ffcc'},
+  {name:'A4',freq:440.00,color:'#00aaff'},
+  {name:'B4',freq:493.88,color:'#bf5af2'},
+  {name:'C5',freq:523.25,color:'#ff9f1c'},
+];
+
+let pianoColor='#00ffcc';
+let pianoActive={};
+let pPrev=new Set();
+let pTrails=[];
+
+// Build key pills
+(()=>{
+  const strip=$('piano-keys-strip');
+  BASE_NOTES.forEach((n,i)=>{
+    const d=document.createElement('div');
+    d.className='key-pill';d.id='kp'+i;
+    d.style.setProperty('--pill-c',n.color);
+    d.innerHTML=`<div class="key-pill-dot"></div><div class="key-pill-name">${n.name}</div>`;
+    strip.appendChild(d);
+  });
+})();
+
+function playPNote(idx){
+  if(!pianoMaster)return;
+  stopPNote(idx);
+  const ctx=getCtx();
+  const freq=BASE_NOTES[idx].freq;
+  const osc=ctx.createOscillator();
+  const osc2=ctx.createOscillator();
+  const gain=ctx.createGain();
+  const filt=ctx.createBiquadFilter();
+  const g2=ctx.createGain();
+  osc.type='triangle'; osc.frequency.value=freq;
+  osc2.type='sine';    osc2.frequency.value=freq*2; g2.gain.value=0.25;
+  filt.type='lowpass'; filt.frequency.value=3200; filt.Q.value=0.8;
+  gain.gain.setValueAtTime(0,ctx.currentTime);
+  gain.gain.linearRampToValueAtTime(0.45,ctx.currentTime+0.018);
+  gain.gain.exponentialRampToValueAtTime(0.15,ctx.currentTime+0.22);
+  gain.gain.exponentialRampToValueAtTime(0.001,ctx.currentTime+1.6);
+  osc.connect(filt); osc2.connect(g2); g2.connect(filt);
+  filt.connect(gain); gain.connect(pianoMaster); gain.connect(pianoRev);
+  osc.start(); osc2.start();
+  osc.stop(ctx.currentTime+1.7); osc2.stop(ctx.currentTime+1.7);
+  pianoActive[idx]={gain};
+}
+
+function stopPNote(idx){
+  if(pianoActive[idx]){
+    try{pianoActive[idx].gain.gain.setTargetAtTime(0.001,getCtx().currentTime,0.05);}catch(e){}
+    delete pianoActive[idx];
+  }
+}
+
+function setPianoColor(el){
+  document.querySelectorAll('#piano-clr-row .color-btn').forEach(b=>b.classList.remove('active'));
+  el.classList.add('active'); pianoColor=el.dataset.c;
+}
+
+$('piano-vol').addEventListener('input',e=>{
+  if(pianoMaster) pianoMaster.gain.value=e.target.value/100;
+});
+
+// Piano canvas
+const pCanvas=$('piano-canvas');
+const pCx=pCanvas.getContext('2d');
+function resizeP(){pCanvas.width=pCanvas.offsetWidth;pCanvas.height=pCanvas.offsetHeight;}
+window.addEventListener('resize',resizeP);
+
+// finger tip indices (no thumbs)
+// Left: pinky→index = notes 0,1,2,3
+// Right: index→pinky = notes 4,5,6,7
+const L_TIPS=[20,16,12,8];
+const R_TIPS=[8,12,16,20];
+
+function pBurst(x,y,color,name,cont){
+  const ring=document.createElement('div');ring.className='burst-ring';
+  ring.style.cssText=`left:${x}px;top:${y}px;position:absolute;border-color:${color};`;
+  cont.appendChild(ring);setTimeout(()=>ring.remove(),650);
+  const txt=document.createElement('div');txt.className='splash-text';
+  txt.style.cssText=`left:${x}px;top:${y}px;color:${color};text-shadow:0 0 18px ${color};`;
+  txt.textContent=name; cont.appendChild(txt); setTimeout(()=>txt.remove(),750);
+  for(let i=0;i<10;i++){
+    const p=document.createElement('div');
+    const a=i/10*Math.PI*2,r=22+Math.random()*40;
+    const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;
+    p.style.cssText=`position:absolute;width:4px;height:4px;border-radius:50%;background:${color};
+      left:${x}px;top:${y}px;z-index:30;pointer-events:none;box-shadow:0 0 6px ${color};
+      transition:all .45s ease-out;`;
+    cont.appendChild(p);
+    requestAnimationFrame(()=>{p.style.left=px+'px';p.style.top=py+'px';p.style.opacity='0';p.style.transform='scale(0)';});
+    setTimeout(()=>p.remove(),550);
+  }
+}
+
+function drawPSkeleton(lm,W,H){
+  const conn=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],
+    [0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],
+    [0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]];
+  // Bones — very dark, thin neon line
+  pCx.lineWidth=1.2;
+  conn.forEach(([a,b])=>{
+    pCx.shadowBlur=8; pCx.shadowColor=pianoColor;
+    pCx.strokeStyle=pianoColor+'28';
+    pCx.beginPath();
+    pCx.moveTo((1-lm[a].x)*W,lm[a].y*H);
+    pCx.lineTo((1-lm[b].x)*W,lm[b].y*H);
+    pCx.stroke();
+  });
+  pCx.shadowBlur=0;
+  // Joint sparks
+  [0,4,5,8,9,12,13,16,17,20].forEach(i=>{
+    const jx=(1-lm[i].x)*W, jy=lm[i].y*H;
+    pCx.shadowBlur=10; pCx.shadowColor=pianoColor;
+    pCx.fillStyle=pianoColor+'55';
+    pCx.beginPath(); pCx.arc(jx,jy,2.2,0,Math.PI*2); pCx.fill();
+    pCx.shadowBlur=0;
+  });
+}
+
+function onPianoResults(res){
+  const W=pCanvas.width, H=pCanvas.height;
+  pCx.clearRect(0,0,W,H);
+  const nowSet=new Set();
+  const cont=$('piano-cam');
+
+  if(res.multiHandLandmarks && res.multiHandedness){
+    res.multiHandLandmarks.forEach((lm,hi)=>{
+      const isLeft = res.multiHandedness[hi].label==='Right'; // mirrored cam
+      const tips   = isLeft ? L_TIPS : R_TIPS;
+      const offset = isLeft ? 0 : 4;
+
+      drawPSkeleton(lm,W,H);
+
+      tips.forEach((ti,fi)=>{
+        const idx = offset+fi;
+        const tip = lm[ti];
+        const base= lm[ti-2];
+        const sx  = (1-tip.x)*W;
+        const sy  = tip.y*H;
+        const bent= tip.y > base.y + 0.045;
+
+        if(bent){
+          nowSet.add(idx);
+          // glowing tip dot
+          pCx.shadowBlur=24; pCx.shadowColor=BASE_NOTES[idx].color;
+          const g=pCx.createRadialGradient(sx,sy,0,sx,sy,18);
+          g.addColorStop(0,BASE_NOTES[idx].color);
+          g.addColorStop(1,BASE_NOTES[idx].color+'00');
+          pCx.fillStyle=g;
+          pCx.beginPath(); pCx.arc(sx,sy,18,0,Math.PI*2); pCx.fill();
+          pCx.shadowBlur=0;
+          // trail
+          pTrails.push({x:sx,y:sy,color:BASE_NOTES[idx].color,life:1});
+          // key pill
+          const kp=$('kp'+idx); if(kp) kp.classList.add('lit');
+          // trigger note once on new press
+          if(!pPrev.has(idx)){
+            playPNote(idx);
+            pBurst(sx,sy,BASE_NOTES[idx].color,BASE_NOTES[idx].name,cont);
+          }
+        } else {
+          const kp=$('kp'+idx); if(kp) kp.classList.remove('lit');
+        }
+      });
+    });
+
+    pPrev.forEach(i=>{ if(!nowSet.has(i)) stopPNote(i); });
+    pPrev=new Set(nowSet);
+  }
+
+  // draw trails
+  pTrails=pTrails.filter(t=>t.life>.03);
+  pTrails.forEach(t=>{
+    t.life*=.84;
+    pCx.globalAlpha=t.life*.5;
+    pCx.fillStyle=t.color;
+    pCx.beginPath(); pCx.arc(t.x,t.y,4*t.life,0,Math.PI*2); pCx.fill();
+  });
+  pCx.globalAlpha=1;
+}
+
+async function startPiano(){
+  $('piano-err').style.display='none';
+  initPianoAudio();
+  if(!navigator.mediaDevices?.getUserMedia)
+    return showErr('piano-err','Camera not supported.\nUse Chrome or Firefox on HTTPS/localhost.');
+  let stream;
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false});
+  }catch(e){ return showErr('piano-err',camErr(e)); }
+  const vid=$('piano-video');
+  vid.srcObject=stream; await vid.play().catch(()=>{});
+  vid.style.opacity='.82';
+  pianoStream=stream;
+  resizeP();
+  const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+  hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.65,minTrackingConfidence:.6});
+  hands.onResults(onPianoResults);
+  new Camera(vid,{onFrame:async()=>{await hands.send({image:vid});},width:640,height:480}).start();
+  $('piano-overlay').style.display='none';
+}
+
+// ── Drums ─────────────────────────────────────────────────────────────────────
+let drumColor='#ff2d6b';
+
+const DRUM_KITS=[
+  {name:'KICK',key:'kick',color:'#ff2d6b'},
+  {name:'SNARE',key:'snare',color:'#ff6b35'},
+  {name:'HI-HAT',key:'hihat',color:'#ffd60a'},
+  {name:'OPEN HAT',key:'openhat',color:'#ffe566'},
+  {name:'TOM HI',key:'tomhi',color:'#00ffcc'},
+  {name:'TOM MID',key:'tommid',color:'#00aaff'},
+  {name:'TOM LOW',key:'tomlow',color:'#bf5af2'},
+  {name:'CYMBAL',key:'cymbal',color:'#ff9f1c'},
+  {name:'CLAP',key:'clap',color:'#e0aaff'},
+];
+
+// Zones use fraction of CAM area (not full page)
+let drumZones=DRUM_KITS.map((k,i)=>{
+  const cols=3,rows=3;
+  const col=i%cols, row=Math.floor(i/cols);
+  return {idx:i,x:.2+col*.28,y:.25+row*.25,r:65,...k};
+});
+
+const dCanvas=$('drum-canvas');
+const dCx=dCanvas.getContext('2d');
+function resizeD(){dCanvas.width=dCanvas.offsetWidth;dCanvas.height=dCanvas.offsetHeight;}
+window.addEventListener('resize',resizeD);
+
+function buildDrumPanel(){
+  const scroll=$('drum-scroll');scroll.innerHTML='';
+  DRUM_KITS.forEach((k,i)=>{
+    const d=document.createElement('div');d.className='drum-kit-item';
+    d.innerHTML=`<div class="dki-name" style="color:${k.color}">${k.name}</div>
+      <div class="dki-btns">
+        <button class="dki-btn" onclick="mvDrum(${i},'L',event)">◀L</button>
+        <button class="dki-btn" onclick="mvDrum(${i},'R',event)">R▶</button>
+        <button class="dki-btn" onclick="mvDrum(${i},'U',event)">▲U</button>
+        <button class="dki-btn" onclick="mvDrum(${i},'D',event)">D▼</button>
+        <button class="dki-btn" onclick="szDrum(${i},1,event)">+</button>
+        <button class="dki-btn" onclick="szDrum(${i},-1,event)">−</button>
+      </div>`;
+    scroll.appendChild(d);
+  });
+}
+buildDrumPanel();
+
+function mvDrum(i,dir,e){e&&e.stopPropagation();const s=.06;
+  if(dir==='L')drumZones[i].x=Math.max(.05,drumZones[i].x-s);
+  if(dir==='R')drumZones[i].x=Math.min(.9,drumZones[i].x+s);
+  if(dir==='U')drumZones[i].y=Math.max(.05,drumZones[i].y-s);
+  if(dir==='D')drumZones[i].y=Math.min(.9,drumZones[i].y+s);}
+function szDrum(i,d,e){e&&e.stopPropagation();drumZones[i].r=Math.max(40,Math.min(130,drumZones[i].r+d*14));}
+function setDrumColor(el){document.querySelectorAll('#drum-clr-row .color-btn').forEach(b=>b.classList.remove('active'));el.classList.add('active');drumColor=el.dataset.c;}
+
+const drumCD={};
+const DRUM_CD_MS=200;
+
+function hitDrum(zi,x,y){
+  const now=Date.now();if(drumCD[zi]&&now-drumCD[zi]<DRUM_CD_MS)return;
+  drumCD[zi]=now;
+  const z=drumZones[zi];playDrumSound(z.key);drumBurst(x,y,z.color,z.name);
+}
+
+function playDrumSound(key){
+  const ctx=getCtx();if(!drumMaster)return;
+  const mk=(fn)=>{const g=ctx.createGain();g.connect(drumMaster);g.connect(drumRev);fn(ctx,g);};
+  if(key==='kick'){mk((ctx,g)=>{const o=ctx.createOscillator();o.frequency.setValueAtTime(180,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(40,ctx.currentTime+.12);g.gain.setValueAtTime(.9,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);o.connect(g);o.start();o.stop(ctx.currentTime+.29);});}
+  else if(key==='snare'){mk((ctx,g)=>{const buf=ctx.createBuffer(1,ctx.sampleRate*.18,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=2200;f.Q.value=1;src.buffer=buf;g.gain.setValueAtTime(.55,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.18);src.connect(f);f.connect(g);src.start();});}
+  else if(key==='hihat'){mk((ctx,g)=>{const buf=ctx.createBuffer(1,ctx.sampleRate*.08,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=9000;src.buffer=buf;g.gain.setValueAtTime(.3,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.08);src.connect(f);f.connect(g);src.start();});}
+  else if(key==='openhat'){mk((ctx,g)=>{const buf=ctx.createBuffer(1,ctx.sampleRate*.35,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();f.type='highpass';f.frequency.value=7500;src.buffer=buf;g.gain.setValueAtTime(.28,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.35);src.connect(f);f.connect(g);src.start();});}
+  else if(key==='tomhi'){mk((ctx,g)=>{const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(220,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(110,ctx.currentTime+.18);g.gain.setValueAtTime(.55,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.22);o.connect(g);o.start();o.stop(ctx.currentTime+.23);});}
+  else if(key==='tommid'){mk((ctx,g)=>{const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(150,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(75,ctx.currentTime+.2);g.gain.setValueAtTime(.55,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.25);o.connect(g);o.start();o.stop(ctx.currentTime+.26);});}
+  else if(key==='tomlow'){mk((ctx,g)=>{const o=ctx.createOscillator();o.type='sine';o.frequency.setValueAtTime(100,ctx.currentTime);o.frequency.exponentialRampToValueAtTime(45,ctx.currentTime+.22);g.gain.setValueAtTime(.6,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.28);o.connect(g);o.start();o.stop(ctx.currentTime+.29);});}
+  else if(key==='cymbal'){mk((ctx,g)=>{const buf=ctx.createBuffer(1,ctx.sampleRate*.7,ctx.sampleRate);const d=buf.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=5500;f.Q.value=.4;src.buffer=buf;g.gain.setValueAtTime(.28,ctx.currentTime);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+.7);src.connect(f);f.connect(g);src.start();});}
+  else if(key==='clap'){for(let i=0;i<3;i++){mk((ctx,g)=>{const buf=ctx.createBuffer(1,ctx.sampleRate*.04,ctx.sampleRate);const d=buf.getChannelData(0);for(let j=0;j<d.length;j++)d[j]=Math.random()*2-1;const src=ctx.createBufferSource(),f=ctx.createBiquadFilter();f.type='bandpass';f.frequency.value=1400;src.buffer=buf;g.gain.setValueAtTime(.38,ctx.currentTime+i*.022);g.gain.exponentialRampToValueAtTime(.001,ctx.currentTime+i*.022+.04);src.connect(f);f.connect(g);src.start(ctx.currentTime+i*.022);});}}
+}
+
+function drumBurst(x,y,color,label){
+  const c=$('drum-cam');
+  const ring=document.createElement('div');ring.className='burst-ring';ring.style.cssText=`left:${x}px;top:${y}px;position:absolute;border-color:${color};`;c.appendChild(ring);setTimeout(()=>ring.remove(),650);
+  const txt=document.createElement('div');txt.className='splash-text';txt.style.cssText=`left:${x}px;top:${y}px;color:${color};text-shadow:0 0 18px ${color};font-size:1.3rem;`;txt.textContent=label;c.appendChild(txt);setTimeout(()=>txt.remove(),750);
+  for(let i=0;i<8;i++){const p=document.createElement('div');const a=i/8*Math.PI*2,r=20+Math.random()*40;const px=x+Math.cos(a)*r,py=y+Math.sin(a)*r;p.style.cssText=`position:absolute;width:4px;height:4px;border-radius:50%;background:${color};left:${x}px;top:${y}px;z-index:30;pointer-events:none;box-shadow:0 0 6px ${color};transition:all .45s ease-out;`;c.appendChild(p);requestAnimationFrame(()=>{p.style.left=px+'px';p.style.top=py+'px';p.style.opacity='0';p.style.transform='scale(0)';});setTimeout(()=>p.remove(),550);}
+}
+
+let dTrails=[];
+
+function drawDrumSkeleton(lm,W,H){
+  [[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]].forEach(([a,b])=>{
+    dCx.strokeStyle=drumColor+'18';dCx.lineWidth=1;
+    dCx.beginPath();dCx.moveTo((1-lm[a].x)*W,lm[a].y*H);dCx.lineTo((1-lm[b].x)*W,lm[b].y*H);dCx.stroke();
+  });
+}
+
+function onDrumResults(res){
+  const W=dCanvas.width,H=dCanvas.height;
+  dCx.clearRect(0,0,W,H);
+
+  // Draw zones
+  drumZones.forEach(z=>{
+    const zx=z.x*W,zy=z.y*H,r=z.r;
+    dCx.save();
+    dCx.globalAlpha=.15;dCx.fillStyle=z.color;dCx.beginPath();dCx.arc(zx,zy,r,0,Math.PI*2);dCx.fill();
+    dCx.globalAlpha=.55;dCx.strokeStyle=z.color;dCx.lineWidth=1.5;dCx.shadowBlur=12;dCx.shadowColor=z.color;
+    dCx.beginPath();dCx.arc(zx,zy,r,0,Math.PI*2);dCx.stroke();
+    dCx.shadowBlur=0;dCx.globalAlpha=1;
+    dCx.fillStyle=z.color;dCx.font=`bold ${Math.max(9,r*.2)}px 'Bebas Neue',monospace`;dCx.textAlign='center';dCx.textBaseline='middle';
+    dCx.shadowBlur=6;dCx.shadowColor=z.color;dCx.fillText(z.name,zx,zy);dCx.shadowBlur=0;
+    dCx.restore();
+  });
+
+  if(res.multiHandLandmarks&&res.multiHandedness){
+    res.multiHandLandmarks.forEach(lm=>{
+      drawDrumSkeleton(lm,W,H);
+      // Index fingertip = tip 8
+      const tip=lm[8];
+      const sx=(1-tip.x)*W,sy=tip.y*H;
+      const mid=lm[6];
+      const mx2=(1-mid.x)*W,my2=mid.y*H;
+      // Drumstick line
+      dCx.shadowBlur=14;dCx.shadowColor=drumColor;dCx.strokeStyle=drumColor+'bb';dCx.lineWidth=3;dCx.lineCap='round';
+      dCx.beginPath();dCx.moveTo(mx2,my2);dCx.lineTo(sx,sy);dCx.stroke();dCx.shadowBlur=0;
+      // Tip glow
+      const g=dCx.createRadialGradient(sx,sy,0,sx,sy,18);g.addColorStop(0,drumColor);g.addColorStop(1,drumColor+'00');
+      dCx.fillStyle=g;dCx.shadowBlur=20;dCx.shadowColor=drumColor;dCx.beginPath();dCx.arc(sx,sy,18,0,Math.PI*2);dCx.fill();dCx.shadowBlur=0;
+      dTrails.push({x:sx,y:sy,color:drumColor,life:1});
+      // Hit detection
+      drumZones.forEach((z,zi)=>{if(Math.hypot(sx-z.x*W,sy-z.y*H)<z.r)hitDrum(zi,sx,sy);});
+    });
+  }
+
+  dTrails=dTrails.filter(t=>t.life>.02);
+  dTrails.forEach(t=>{t.life*=.8;dCx.globalAlpha=t.life*.5;dCx.fillStyle=t.color;dCx.beginPath();dCx.arc(t.x,t.y,4.5*t.life,0,Math.PI*2);dCx.fill();});
+  dCx.globalAlpha=1;dCx.textAlign='left';dCx.textBaseline='alphabetic';
+}
+
+// ── Navigation ────────────────────────────────────────────────────────────────
+let pianoStream=null,drumStream=null,gStream=null;
+
+function goHome(){
+  [pianoStream,drumStream,gStream].forEach(s=>s&&s.getTracks().forEach(t=>t.stop()));
+  pianoStream=drumStream=gStream=null; gRunning=false;
+  ['piano-video','drum-video','guitar-video'].forEach(id=>{const v=$(id);if(v){v.srcObject=null;v.style.opacity=0;}});
+  $('piano-overlay').style.display='flex';$('drum-overlay').style.display='flex';$('guitar-overlay').style.display='flex';
+  const dot=$('gstrum-dot');if(dot)dot.style.display='none';
+  showPage('landing');
+}
+function openPiano(){showPage('piano-page');setTimeout(resizeP,50);}
+function openDrum(){showPage('drum-page');setTimeout(resizeD,50);}
+function openGuitar(){showPage('guitar-page');setTimeout(()=>{gInitCanvases();},80);}
+
+function camErr(e){return{NotAllowedError:'🚫 Camera blocked.\nClick 🔒 in address bar → Allow Camera → Reload.',NotFoundError:'📷 No camera found.',NotReadableError:'📷 Camera in use by another app. Close it and retry.',SecurityError:'🔒 HTTPS required. Use GitHub Pages or localhost.'}[e.name]||'Error: '+e.name;}
+function showErr(id,msg){const el=$(id);el.style.display='block';el.textContent=msg;}
+
+// ══════════════════════════════════════════════════════════
+// AIR GUITAR
+// ══════════════════════════════════════════════════════════
+const G_NUM_STRINGS = 6;
+const G_OPEN_MIDI   = [40,45,50,55,59,64];
+const G_CHORDS = {
+  C:{name:'C',label:'C major',offsets:[0,3,2,0,1,0],col:'#d4b483'},
+  G:{name:'G',label:'G major',offsets:[3,2,0,0,0,3],col:'#7eb8c9'},
+  D:{name:'D',label:'D major',offsets:[2,3,2,0,3,2],col:'#7bc67e'},
+  A:{name:'A',label:'A major',offsets:[0,0,2,2,2,0],col:'#c97eb0'},
+  E:{name:'E',label:'E major',offsets:[0,2,2,1,0,0],col:'#e87e6a'},
+};
+const G_FINGER_MAP=[null,'C','G','D','A'];
+const G_STR_COLS=['#e8d5a3','#c8b882','#b0a270','#9a8c5e','#847650','#6e6244'];
+const G_FCOLS=['#ff6b8a','#ffb347','#7bc67e','#6ec6e8','#c67bc6'];
+const G_FNAMES=['thumb','index','middle','ring','pinky'];
+const G_TIP=[4,8,12,16,20];
+const G_MID=[3,7,11,15,19];
+const G_BASE=[2,6,10,14,18];
+
+let gCurrentChord=null, gIsElectric=false;
+let gLeftLms=null, gRightLms=null;
+let gLeftFingers=[false,false,false,false,false];
+let gLastCount=-1, gPrevRightY=null;
+let gStrumX=0, gStrumY=0;
+let gStringVib=Array(G_NUM_STRINGS).fill(0);
+let gStringGlow=Array(G_NUM_STRINGS).fill(0);
+let gStrumCD=Array(G_NUM_STRINGS).fill(0);
+let gRipples=[];
+let gRunning=false, gGuitarVolume=0.75;
+let gLastT=performance.now();
+
+// Canvases
+let gBgCv,gBgCx,gStrCv,gStrCx,gHandCv,gHandCx;
+
+function gInitCanvases(){
+  gBgCv=$('guitar-bg-canvas');   gBgCx=gBgCv.getContext('2d');
+  gStrCv=$('guitar-str-canvas'); gStrCx=gStrCv.getContext('2d');
+  gHandCv=$('guitar-hand-canvas');gHandCx=gHandCv.getContext('2d');
+  gResizeAll();
+}
+function gResizeAll(){
+  [gBgCv,gStrCv,gHandCv].forEach(c=>{if(c){c.width=c.offsetWidth||innerWidth;c.height=c.offsetHeight||innerHeight;}});
+}
+window.addEventListener('resize',gResizeAll);
+
+// Build chord map panel
+(()=>{
+  const map=$('gchord-map');
+  const CHORD_FINGER_COUNTS={C:1,G:2,D:3,A:4,E:5};
+  Object.entries(G_CHORDS).forEach(([key,ch])=>{
+    const row=document.createElement('div'); row.className='gchord-row'; row.id='gcrow-'+key;
+    const cnt=CHORD_FINGER_COUNTS[key];
+    let dots='';
+    for(let i=0;i<5;i++){
+      const lit=(key==='E')?true:i>=1&&i<cnt+1;
+      dots+=`<div class="gfinger-dot${lit?' glit':''}" style="--fc:${G_FCOLS[i]}"></div>`;
+    }
+    row.innerHTML=`<div class="gchord-fingers">${dots}</div>
+      <div class="gchord-name" style="color:${ch.col}">${ch.name}</div>
+      <div class="gchord-desc">${ch.label}</div>`;
+    map.appendChild(row);
+  });
+  // String bars
+  const sb=$('gstring-bars');
+  G_STR_COLS.forEach((c,i)=>{
+    const d=document.createElement('div');
+    d.style.cssText=`height:3px;background:${c}33;border-radius:2px;position:relative;overflow:hidden;`;
+    d.innerHTML=`<div id="gsbar-${i}" style="position:absolute;left:0;top:0;height:100%;width:0%;background:${c};box-shadow:0 0 6px ${c};border-radius:2px;transition:width .12s;"></div>`;
+    sb.appendChild(d);
+  });
+})();
+
+$('guitar-vol').addEventListener('input',e=>{ gGuitarVolume=e.target.value/100; });
+
+function toggleGuitarSound(){
+  gIsElectric=!gIsElectric;
+  const b=$('gsound-btn');
+  b.textContent=gIsElectric?'ELECTRIC':'ACOUSTIC';
+  b.style.color=gIsElectric?'#7eb8c9':'';
+  b.style.borderColor=gIsElectric?'#7eb8c944':'';
+}
+
+// ── Guitar audio ──────────────────────────────────────────
+function gFreq(midi){return 440*Math.pow(2,(midi-69)/12);}
+function gPlayStr(si,chKey){
+  const ctx=getCtx();
+  const f=gFreq(G_OPEN_MIDI[si]+G_CHORDS[chKey].offsets[si]);
+  const now=ctx.currentTime;
+  const out=ctx.createGain(); out.gain.value=gGuitarVolume; out.connect(ctx.destination);
+  if(!gIsElectric){
+    const sz=Math.ceil(ctx.sampleRate/f);
+    const buf=ctx.createBuffer(1,sz,ctx.sampleRate);
+    const d=buf.getChannelData(0);
+    for(let i=0;i<sz;i++) d[i]=(Math.random()*2-1)*Math.exp(-i/(sz*.35));
+    const src=ctx.createBufferSource(); src.buffer=buf; src.loop=true;
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass';
+    lp.frequency.setValueAtTime(f*7,now); lp.frequency.exponentialRampToValueAtTime(f*1.8,now+2);
+    const env=ctx.createGain(); const vol=0.21-si*.015;
+    env.gain.setValueAtTime(0,now); env.gain.linearRampToValueAtTime(vol,now+.004);
+    env.gain.exponentialRampToValueAtTime(.001,now+2.8);
+    src.connect(lp); lp.connect(env); env.connect(out);
+    src.start(now); src.stop(now+2.8);
+  } else {
+    const o1=ctx.createOscillator(),o2=ctx.createOscillator();
+    o1.type='sawtooth'; o2.type='sawtooth';
+    o1.frequency.value=f; o2.frequency.value=f*1.006;
+    const ws=ctx.createWaveShaper();
+    const cv=new Float32Array(256);
+    for(let i=0;i<256;i++){const x=(i*2)/256-1;cv[i]=(Math.PI+120)*x/(Math.PI+120*Math.abs(x));}
+    ws.curve=cv;
+    const lp=ctx.createBiquadFilter(); lp.type='lowpass'; lp.frequency.value=2800;
+    const env=ctx.createGain(); const vol=.11;
+    env.gain.setValueAtTime(0,now); env.gain.linearRampToValueAtTime(vol,now+.006);
+    env.gain.exponentialRampToValueAtTime(vol*.55,now+.4);
+    env.gain.exponentialRampToValueAtTime(.001,now+3.2);
+    o1.connect(ws); o2.connect(ws); ws.connect(lp); lp.connect(env); env.connect(out);
+    o1.start(now); o2.start(now); o1.stop(now+3.5); o2.stop(now+3.5);
+  }
+}
+
+// ── Finger extension ──────────────────────────────────────
+function gExtended(lms,fi){
+  if(fi===0) return Math.abs(lms[G_TIP[0]].x-lms[G_BASE[0]].x)>0.045;
+  return lms[G_TIP[fi]].y < lms[G_MID[fi]].y-0.025;
+}
+
+// ── Left: chord detection ─────────────────────────────────
+function gProcessLeft(lms){
+  gLeftFingers=G_FNAMES.map((_,i)=>gExtended(lms,i));
+  gUpdatePips(gLeftFingers);
+  let cnt=0;
+  for(let i=1;i<=4;i++) if(gLeftFingers[i]) cnt++;
+  let ch;
+  if(cnt===4&&gLeftFingers[0]){ch='E';cnt=5;}
+  else ch=G_FINGER_MAP[cnt];
+  if(cnt!==gLastCount){
+    gLastCount=cnt;
+    ch?gSetChord(ch):gClearChord();
+  }
+  // Highlight chord row
+  Object.keys(G_CHORDS).forEach(k=>{
+    const row=$('gcrow-'+k);
+    if(row) row.style.background=k===gCurrentChord?'rgba(212,180,131,.06)':'transparent';
+  });
+}
+
+// ── Right: strum ──────────────────────────────────────────
+function gProcessRight(lms){
+  const W=gStrCv.width, H=gStrCv.height;
+  const tip=lms[G_TIP[1]];
+  gStrumX=(1-tip.x)*W; gStrumY=tip.y*H;
+  // Move strum dot
+  const dot=$('gstrum-dot');
+  if(dot){dot.style.display='block';dot.style.left=gStrumX+'px';dot.style.top=gStrumY+'px';}
+  if(gPrevRightY!==null){
+    const dy=tip.y-gPrevRightY;
+    if(Math.abs(dy*H)>6) gDoStrum(gPrevRightY*H,tip.y*H);
+  }
+  gPrevRightY=tip.y;
+}
+
+function gGetStringY(i){
+  const H=gStrCv.height;
+  return H*0.18+(i/(G_NUM_STRINGS-1))*H*0.65;
+}
+
+function gDoStrum(fromY,toY){
+  const dir=toY>fromY?1:-1;
+  for(let i=0;i<G_NUM_STRINGS;i++){
+    const sy=gGetStringY(i);
+    const hit=dir>0?(sy>=fromY-8&&sy<=toY+8):(sy<=fromY+8&&sy>=toY-8);
+    if(hit) gTriggerStr(i);
+  }
+}
+
+function gTriggerStr(si){
+  const now=Date.now();
+  if(now-gStrumCD[si]<55) return;
+  gStrumCD[si]=now;
+  gStringVib[si]=1.0; gStringGlow[si]=1.0;
+  gRipples.push({x:gStrumX,y:gGetStringY(si),r:0,alpha:.7,color:G_STR_COLS[si]});
+  if(gCurrentChord) gPlayStr(si,gCurrentChord);
+  // Update string bar
+  const bar=$('gsbar-'+si);
+  if(bar){bar.style.width='100%';setTimeout(()=>{bar.style.width='0%';},300);}
+}
+
+// ── Chord UI ──────────────────────────────────────────────
+function gSetChord(ch){
+  if(ch===gCurrentChord) return;
+  gCurrentChord=ch;
+  const fl=$('guitar-flash'); fl.classList.add('gf'); setTimeout(()=>fl.classList.remove('gf'),160);
+  const cn=$('gchord-name');
+  cn.style.color=G_CHORDS[ch].col; cn.textContent=ch; cn.classList.add('gactive');
+  $('gchord-sub').textContent=G_CHORDS[ch].label;
+}
+function gClearChord(){
+  if(!gCurrentChord) return;
+  gCurrentChord=null;
+  const cn=$('gchord-name'); cn.classList.remove('gactive'); cn.textContent='—';
+  $('gchord-sub').textContent='✋ left hand fingers = chord';
+}
+function gUpdatePips(fingers){
+  fingers.forEach((on,i)=>{ const p=$('gpip-'+i); if(p) p.classList.toggle('gon',on); });
+}
+
+// ── Draw left hand skeleton ───────────────────────────────
+function gDrawLeftHand(lms,W,H){
+  const px=lm=>(1-lm.x)*W, py=lm=>lm.y*H;
+  const conns=[[0,1],[1,2],[2,3],[3,4],[0,5],[5,6],[6,7],[7,8],[0,9],[9,10],[10,11],[11,12],[0,13],[13,14],[14,15],[15,16],[0,17],[17,18],[18,19],[19,20],[5,9],[9,13],[13,17]];
+  gHandCx.save();
+  gHandCx.lineWidth=1.4;
+  conns.forEach(([a,b])=>{
+    const gr=gHandCx.createLinearGradient(px(lms[a]),py(lms[a]),px(lms[b]),py(lms[b]));
+    gr.addColorStop(0,'rgba(212,180,131,.3)'); gr.addColorStop(1,'rgba(212,180,131,.08)');
+    gHandCx.strokeStyle=gr; gHandCx.shadowBlur=4; gHandCx.shadowColor='#d4b48344';
+    gHandCx.beginPath(); gHandCx.moveTo(px(lms[a]),py(lms[a])); gHandCx.lineTo(px(lms[b]),py(lms[b])); gHandCx.stroke();
+    gHandCx.shadowBlur=0;
+  });
+  // joints
+  lms.forEach((lm,i)=>{
+    if(G_TIP.includes(i)) return;
+    gHandCx.beginPath(); gHandCx.arc(px(lm),py(lm),2,0,Math.PI*2);
+    gHandCx.fillStyle='rgba(212,180,131,.22)'; gHandCx.fill();
+  });
+  // fingertips
+  G_TIP.forEach((ti,fi)=>{
+    const x=px(lms[ti]),y=py(lms[ti]),on=gLeftFingers[fi],col=G_FCOLS[fi];
+    if(on){
+      gHandCx.beginPath(); gHandCx.arc(x,y,18,0,Math.PI*2);
+      gHandCx.fillStyle=col+'1a'; gHandCx.fill();
+    }
+    gHandCx.beginPath(); gHandCx.arc(x,y,on?8:3.5,0,Math.PI*2);
+    gHandCx.fillStyle=on?col:'rgba(255,255,255,.15)';
+    gHandCx.shadowColor=on?col:'transparent'; gHandCx.shadowBlur=on?18:0;
+    gHandCx.fill(); gHandCx.shadowBlur=0;
+  });
+  gHandCx.restore();
+}
+
+// ── Draw right index strum tip ────────────────────────────
+function gDrawRightTip(lms,W,H){
+  const tip=lms[G_TIP[1]];
+  const x=(1-tip.x)*W, y=tip.y*H;
+  const pulse=0.5+0.5*Math.sin(Date.now()*.006);
+  gHandCx.save();
+  gHandCx.beginPath(); gHandCx.arc(x,y,22+pulse*5,0,Math.PI*2);
+  gHandCx.strokeStyle=`rgba(0,229,255,${.08+pulse*.07})`; gHandCx.lineWidth=5; gHandCx.stroke();
+  gHandCx.beginPath(); gHandCx.arc(x,y,13,0,Math.PI*2);
+  gHandCx.strokeStyle='rgba(0,229,255,.45)'; gHandCx.lineWidth=1.5; gHandCx.stroke();
+  gHandCx.beginPath(); gHandCx.arc(x,y,5.5,0,Math.PI*2);
+  gHandCx.fillStyle='#00e5ff'; gHandCx.shadowColor='#00e5ff'; gHandCx.shadowBlur=18; gHandCx.fill();
+  gHandCx.shadowBlur=0;
+  gHandCx.restore();
+}
+
+// ── Draw frets (right half) ───────────────────────────────
+function gDrawFrets(){
+  const W=gBgCv.width, H=gBgCv.height;
+  const sx=W*0.5, span=W-sx;
+  gBgCx.save();
+  for(let f=0;f<=5;f++){
+    const x=sx+(f/5)*span;
+    const gr=gBgCx.createLinearGradient(x,H*.08,x,H*.92);
+    gr.addColorStop(0,'transparent'); gr.addColorStop(.3,'rgba(255,255,255,.035)');
+    gr.addColorStop(.7,'rgba(255,255,255,.035)'); gr.addColorStop(1,'transparent');
+    gBgCx.strokeStyle=gr; gBgCx.lineWidth=f===0?2.5:1;
+    gBgCx.beginPath(); gBgCx.moveTo(x,H*.08); gBgCx.lineTo(x,H*.92); gBgCx.stroke();
+  }
+  // fret dots
+  [1,2,3,4].forEach(df=>{
+    const x=sx+((df-.5)/5)*span;
+    gBgCx.beginPath(); gBgCx.arc(x,H*.95,3,0,Math.PI*2);
+    gBgCx.fillStyle='rgba(255,255,255,.05)'; gBgCx.fill();
+  });
+  // Divider line
+  gBgCx.strokeStyle='rgba(255,255,255,.05)'; gBgCx.lineWidth=1;
+  gBgCx.setLineDash([4,8]);
+  const gr2=gBgCx.createLinearGradient(sx,H*.08,sx,H*.92);
+  gr2.addColorStop(0,'transparent'); gr2.addColorStop(.5,'rgba(255,255,255,.04)'); gr2.addColorStop(1,'transparent');
+  gBgCx.strokeStyle=gr2;
+  gBgCx.beginPath(); gBgCx.moveTo(sx,H*.08); gBgCx.lineTo(sx,H*.92); gBgCx.stroke();
+  gBgCx.setLineDash([]);
+  gBgCx.restore();
+}
+
+// ── Draw strings ──────────────────────────────────────────
+function gDrawStrings(dt){
+  const W=gStrCv.width;
+  gStrCx.clearRect(0,0,W,gStrCv.height);
+  for(let i=0;i<G_NUM_STRINGS;i++){
+    const y=gGetStringY(i);
+    const vib=gStringVib[i], glow=gStringGlow[i];
+    gStringVib[i]=Math.max(0,vib-dt*.9);
+    gStringGlow[i]=Math.max(0,glow-dt*1.2);
+    const thick=0.6+(G_NUM_STRINGS-1-i)*.5;
+    const c=G_STR_COLS[i];
+    // glow pass
+    if(glow>.02){
+      gStrCx.save(); gStrCx.beginPath(); gStrCx.moveTo(0,y); gStrCx.lineTo(W,y);
+      gStrCx.lineWidth=thick+18*glow; gStrCx.strokeStyle=gHexA(c,glow*.16);
+      gStrCx.shadowColor=c; gStrCx.shadowBlur=20*glow; gStrCx.stroke(); gStrCx.restore();
+    }
+    // string
+    gStrCx.save(); gStrCx.beginPath();
+    if(vib>.01){
+      const amp=vib*5*(1+(G_NUM_STRINGS-1-i)*.2), fr=5+i*.8, segs=100;
+      gStrCx.moveTo(0,y);
+      for(let s=1;s<=segs;s++){
+        const sx2=(s/segs)*W;
+        const t=Date.now()*.012*fr;
+        const wv=Math.sin((s/segs)*Math.PI)*Math.sin(t+s*.35);
+        gStrCx.lineTo(sx2,y+wv*amp);
+      }
+    } else { gStrCx.moveTo(0,y); gStrCx.lineTo(W,y); }
+    const gr=gStrCx.createLinearGradient(0,y,W,y);
+    const ba=0.28+glow*.55;
+    gr.addColorStop(0,gHexA(c,.04)); gr.addColorStop(.12,gHexA(c,ba));
+    gr.addColorStop(.88,gHexA(c,ba)); gr.addColorStop(1,gHexA(c,.04));
+    gStrCx.lineWidth=thick+vib*2; gStrCx.strokeStyle=gr; gStrCx.lineCap='round';
+    gStrCx.stroke(); gStrCx.restore();
+  }
+  // ripples
+  gRipples=gRipples.filter(r=>r.alpha>.01);
+  gRipples.forEach(r=>{
+    r.r+=110*dt; r.alpha-=2.8*dt;
+    if(r.alpha<=0) return;
+    gStrCx.save(); gStrCx.beginPath(); gStrCx.arc(r.x,r.y,r.r,0,Math.PI*2);
+    gStrCx.strokeStyle=gHexA(r.color,r.alpha); gStrCx.lineWidth=1.5; gStrCx.stroke(); gStrCx.restore();
+  });
+}
+
+function gHexA(hex,a){
+  const r=parseInt(hex.slice(1,3),16),g=parseInt(hex.slice(3,5),16),b=parseInt(hex.slice(5,7),16);
+  return `rgba(${r},${g},${b},${a})`;
+}
+
+// ── Main guitar render loop ───────────────────────────────
+function gLoop(now){
+  if(!gRunning) return;
+  const dt=Math.min((now-gLastT)/1000,.05); gLastT=now;
+  const W=gBgCv?.width||innerWidth, H=gBgCv?.height||innerHeight;
+  gBgCx.clearRect(0,0,W,H);
+  gDrawFrets();
+  gDrawStrings(dt);
+  gHandCx.clearRect(0,0,W,H);
+  if(gLeftLms)  gDrawLeftHand(gLeftLms,W,H);
+  if(gRightLms) gDrawRightTip(gRightLms,W,H);
+  requestAnimationFrame(gLoop);
+}
+
+// ── MediaPipe for guitar ──────────────────────────────────
+function gOnResults(res){
+  gLeftLms=null; gRightLms=null;
+  if(res.multiHandLandmarks?.length>0){
+    res.multiHandLandmarks.forEach((lms,idx)=>{
+      const label=res.multiHandedness[idx]?.label;
+      if(label==='Right'){ gLeftLms=lms; gProcessLeft(lms); }
+      else               { gRightLms=lms; gProcessRight(lms); }
+    });
+  }
+  if(!gRightLms){ gPrevRightY=null; const dot=$('gstrum-dot'); if(dot) dot.style.display='none'; }
+  if(!gLeftLms){
+    gLeftFingers=[false,false,false,false,false]; gUpdatePips(gLeftFingers);
+    if(gLastCount!==0){ gLastCount=0; gClearChord(); }
+  }
+}
+
+async function startGuitar(){
+  $('guitar-err').style.display='none';
+  if(!navigator.mediaDevices?.getUserMedia) return showErr('guitar-err','Camera not supported.\nUse Chrome on HTTPS/localhost.');
+  try{ gStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false}); }
+  catch(e){ return showErr('guitar-err',camErr(e)); }
+  const vid=$('guitar-video'); vid.srcObject=gStream; await vid.play().catch(()=>{});
+  vid.style.opacity='.82';
+  gInitCanvases(); gResizeAll();
+  const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+  hands.setOptions({maxNumHands:2,modelComplexity:1,minDetectionConfidence:.72,minTrackingConfidence:.55});
+  hands.onResults(gOnResults);
+  new Camera(vid,{onFrame:async()=>{await hands.send({image:vid});},width:640,height:480}).start();
+  gRunning=true; gLastT=performance.now();
+  requestAnimationFrame(gLoop);
+  $('guitar-overlay').style.display='none';
+}
+
+// Keyboard fallback for guitar
+document.addEventListener('keydown',e=>{
+  if(!$('guitar-page').classList.contains('active')) return;
+  const map={1:'C',2:'G',3:'D',4:'A',5:'E'};
+  if(map[e.key]) gSetChord(map[e.key]);
+  if(e.key==='0') gClearChord();
+  if(e.key==='ArrowDown') gDoStrum(gGetStringY(0)-10,gGetStringY(G_NUM_STRINGS-1)+10);
+  if(e.key==='ArrowUp')   gDoStrum(gGetStringY(G_NUM_STRINGS-1)+10,gGetStringY(0)-10);
+});
+
+async function startDrum(){
+  $('drum-err').style.display='none';
+  initDrumAudio();
+  if(!navigator.mediaDevices?.getUserMedia)return showErr('drum-err','Camera not supported. Use Chrome on HTTPS.');
+  try{drumStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user',width:{ideal:1280}},audio:false});}
+  catch(e){return showErr('drum-err',camErr(e));}
+  const vid=$('drum-video');vid.srcObject=drumStream;await vid.play().catch(()=>{});
+  vid.style.opacity='.78';resizeD();
+  const hands=new Hands({locateFile:f=>`https://cdn.jsdelivr.net/npm/@mediapipe/hands/${f}`});
+  hands.setOptions({maxNumHands:2,modelComplexity:0,minDetectionConfidence:.65,minTrackingConfidence:.6});
+  hands.onResults(onDrumResults);
+  new Camera(vid,{onFrame:async()=>{await hands.send({image:vid});},width:640,height:480}).start();
+  $('drum-overlay').style.display='none';
+}
+</script>
+</body>
+</html>
